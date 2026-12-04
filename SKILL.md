@@ -35,13 +35,13 @@ Build 1080p animated explainer and motion-graphics videos in Remotion with an **
 **Never scaffold Remotion files, write React scenes, synthesize audio, or render frames/MP4 until the user confirms the video outline and script.** This avoids wasting compute and rendering time on unaligned pacing or copy.
 
 1. Draft and present a clean, scannable **视频大纲与分幕口播脚本** in plain text/markdown:
-   - **基础设定**：主题、选定风格（A–E）、画幅与帧率、预计总时长（需给口播留足呼吸余量）、音频模式与配音音色/语速（或纯 BGM 模式）。
+   - **基础设定**：主题、选定风格（A–E）、画幅与帧率、预计总时长（需给口播留足呼吸余量；在 Step 4 配音定稿前，**切勿在标题/副标题里写死诸如「30 秒看懂」之类的时间数字**）、音频模式与配音音色/语速（或纯 BGM 模式）。
    - **分幕大纲与口播脚本表（3–4 幕，按 15 帧转场衔接）**：
-     - **Act 1 · Hook / 直觉引入**：具体视觉隐喻（如滚动的圆、对比实验、交互光标），先立直觉再出公式。
-     - **Act 2 · Core Mechanism / 核心机制**：精确数学/算法数据驱动的逐步演示（禁止静态列表幻灯片）。
-     - **Act 3 · Convergence / 高潮验证**：动态图表、收敛过程、锁定数值或复杂度对比，给出硬核 payoff。
-     - **Act 4 · Recap / 总结收束**：精炼核心徽章 + 3 条关键结论卡片，淡入收尾到 `theme.fadeColor`。
-     - 每幕列出：**预计时间段**、**核心画面与动效设计**、**口播旁白与屏幕字幕文案**（控制在自然语速下可从容念完的字数，约 `4–4.5` 字/秒）。
+     - **Act 1 · Hook / 直觉引入**：具体视觉隐喻或痛点对比（如顺序查找翻车、滚动的圆、实时交互光标），先立直觉再出公式。
+     - **Act 2 · Core Mechanism / 核心机制**：精确数学/算法数据驱动的逐步演示（禁止静态列表幻灯片），并用简洁边界条件说明收尾（如“找到目标或范围为空停止”）。
+     - **Act 3 · Convergence / 高潮与量级验证**：动态图表、收敛过程、锁定数值或复杂度/大数据量级对比（如从 16 到 10 亿的差距），让观众同时看懂“怎么算”和“为什么快”。
+     - **Act 4 · Recap / 总结收束**：精炼核心徽章 + 3 张带极简几何图解的总结卡片，淡入收尾到 `theme.fadeColor`。
+     - 每幕列出：**预计时间段**、**核心画面与动效设计**、**口播旁白与屏幕字幕文案**——坚持 **「一句口播对应一个视觉节拍（8–16 字为宜）」**，绝不把两步推导硬塞进同一句长口播里，确保语速从容且字幕单行可读。
    - **音频与氛围规划**：BGM 情绪（`calm` 或 `tech`）以及各关键动画节点的音效触发点。
 2. **STOP and ask the user to confirm or revise** (e.g., 确认开拍 / 调整某幕台词或节奏 / 更改风格与时长).
 3. *Exception*: Only skip pausing here if the user explicitly asks to skip script review and render immediately.
@@ -79,9 +79,14 @@ Build 1080p animated explainer and motion-graphics videos in Remotion with an **
    - **Without Voiceover**: BGM `volume={0.42}`–`0.44`, SFX `0.35`–`0.55`.
 
 ### Step 5: Build Data-Driven Scenes & Synced Subtitles
-1. Implement the approved 3–4 narrative acts using `<TransitionSeries>` and 15-frame `<TransitionSeries.Transition>` fades/slides, driven by exact math/algorithm state and Remotion `spring()` / `interpolate()`.
-2. **Subtitle Safe-Zone Rule**: When `<SubtitleBar>` is enabled, reserve `90–100px` bottom clearance in every act's layout (`paddingBottom` or raised chart baselines) so captions never cover cards, axes, or chalk trays.
-3. Mount audio cues & subtitles in the main composition:
+1. Implement the approved 3–4 narrative acts using `<TransitionSeries>` and 15-frame `<TransitionSeries.Transition>` transitions, driven by exact math/algorithm state and Remotion `spring()` / `interpolate()`.
+2. **Editorial Layout & Visual Craft Checklist**:
+   - **Consistent Editorial Framing**: Add a crisp top masthead bar (left topic badge + right current chapter title) and a thin bottom chapter progress bar (positioned cleanly above the subtitle safe zone) so all acts feel like one cohesive editorial piece.
+   - **Bold Visual Anchors on Act 1 & Act 4**: Never leave Act 1 as plain centered text—pair the headline with a style-authentic hero geometric graphic or live visual preview. On Act 4 Recap, render 3 substantial takeaway cards with crisp inline geometric/SVG mini-illustrations rather than tiny text-only pills.
+   - **Generous Scale Over Cramped Grids**: Prefer larger, bold elements (e.g. `9–12` generous array tiles when illustrating step-by-step mechanics) so numbers, pointers, and labels remain effortless to read even on mobile screens.
+   - **Clean Transitions Without Text Ghosting**: Avoid naive overlapping `0→1` / `1→0` opacity crossfades between two text-dense scenes. Prefer directional `slide()` / `wipe()` transitions or staggered fade-out-then-in (outgoing scene fades out in the first `35%`, incoming text fades in after `55%`) to eliminate mid-transition text ghosting.
+3. **Subtitle Safe-Zone Rule**: When `<SubtitleBar>` is enabled, reserve `90–100px` bottom clearance in every act's layout (`paddingBottom` or raised chart baselines, keeping bottom progress lines above the subtitle pill) so captions never cover cards, axes, or chalk trays.
+4. Mount audio cues & subtitles in the main composition:
    ```tsx
    {VOICE_CUES.map((cue) => (
      <Sequence key={cue.id} from={cue.startFrame} durationInFrames={cue.durationFrames}>
@@ -90,7 +95,7 @@ Build 1080p animated explainer and motion-graphics videos in Remotion with an **
    ))}
    <SubtitleBar cues={VOICE_CUES} themeId={themeId} />
    ```
-4. Align `<Sequence from={frame}><Audio src={staticFile('audio/lock.wav')} ... /></Sequence>` (`step.wav`, `click.wav`, `whoosh.wav`) to exact animation beats.
+5. Align `<Sequence from={frame}><Audio src={staticFile('audio/lock.wav')} ... /></Sequence>` (`step.wav`, `click.wav`, `whoosh.wav`) to exact animation beats.
 
 ### Step 6: Type-Check & Still-Frame Visual QA
 1. Run `npm.cmd run typecheck` on Windows (or `npm run typecheck` on macOS/Linux). Must exit `0`.
@@ -99,6 +104,7 @@ Build 1080p animated explainer and motion-graphics videos in Remotion with an **
    - Chinese characters render cleanly without missing glyphs or ugly serif fallback.
    - Zero overlapping labels, clipped borders, or graph text spilling outside containers.
    - Subtitles sit cleanly inside the safe zone with high contrast against the chosen style.
+   - **Copy vs. duration consistency & transition cleanliness**: No stale hardcoded time claims (e.g. `"30 秒"` left over if voiceover extended runtime to `42s`), and no mid-transition text ghosting.
 4. Fix any defect, re-run `typecheck`, and re-inspect affected frames before full render.
 
 ### Step 7: Render Final MP4 & Verify

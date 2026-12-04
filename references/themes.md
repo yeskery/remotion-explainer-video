@@ -46,3 +46,4 @@ Each style uses a coherent design-history grammar rather than generic rounded-ca
 - **Background & Texture**: Warm oat paper `#FAF7F2` with crisp dot matrix (`radial-gradient(rgba(24, 24, 27, 0.13) 1.5px, transparent 1.5px)`, `28px 28px`).
 - **Colors**: Carbon `#18181B`, muted `#3F3F46`, Cobalt Blue `#2563EB`, Tomato Red `#EF4444`, Sunflower Yellow `#FACC15`.
 - **Shapes**: Sharp `0px` corners, thick `3.5px solid #18181B` borders, crisp hard offset shadows (`7px 7px 0px #18181B`), bold `#FACC15` highlight blocks.
+- **Editorial Layout Tip**: Pair a crisp top masthead (left topic tag + right current chapter label) and thin bottom chapter progress bar with bold Mondrian/Bauhaus primary-color hero geometric blocks (cobalt blue rectangles, tomato triangles, sunflower circles) on Act 1 and full-color takeaway cards featuring inline vector mini-diagrams on Act 4.
