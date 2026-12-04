@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>π 科普视频视觉风格实验室 · 5 种风格对比预览</title>
+  <style>
+    :root {
+      --ui-bg: #eef0f3;
+      --ui-surface: #ffffff;
+      --ui-border: #d8dde4;
+      --ui-ink: #18181b;
+      --ui-muted: #52525b;
+      --ui-accent: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      background: var(--ui-bg);
+      color: var(--ui-ink);
+      min-height: 100vh;
+    }
+
+    /* Neutral Top Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #f4f4f5;
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ui-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover {
+      color: var(--ui-ink);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .btn.active {
+      background: #ffffff;
+      color: var(--ui-ink);
+      border-color: var(--ui-border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-play {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+
+    .btn-play:hover {
+      background: #27272a;
+      color: #ffffff;
+    }
+
+    .btn-play.playing {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    /* Main Container */
+    .main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Single Style Tabs */
+    .style-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .style-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid var(--ui-border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ui-muted);
+      cursor: pointer;
+    }
+
+    .style-tab:hover {
+      border-color: #a1a1aa;
+      color: var(--ui-ink);
+    }
+
+    .style-tab.active {
+      border-color: #18181b;
+      color: #18181b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    /* Stage Card */
+    .stage-wrapper {
+      background: #ffffff;
+      border: 1px solid var(--ui-border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+    }
+
+    .stage-aspect {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #000;
+    }
+
+    .stage-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-caption {
+      padding: 14px 20px;
+      border-top: 1px solid var(--ui-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fafafa;
+    }
+
+    .caption-left h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .caption-left p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ui-muted);
+    }
+
+    .palette-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      color: var(--ui-muted);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid var(--ui-border);
+    }
+
+    /* Grid Comparison Mode */
+    .grid-view {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-view {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .grid-card-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafafa;
+    }
+
+    .grid-card-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .pick-btn {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--ui-border);
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .pick-btn:hover {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <div class="brand-title">π 科普视频视觉风格实验室（直接对比 5 种非 AI 感设计方向）</div>
+      <div class="brand-sub">可切换边数 n 或开启自动演示，挑中喜欢的风格（或组合意见）告诉我即可</div>
+    </div>
+
+    <div class="controls-group">
+      <div class="segmented" id="modeSegmented">
+        <button class="btn active" data-mode="single">单风格 16:9 大图</button>
+        <button class="btn" data-mode="grid">5 风格同屏对比</button>
+      </div>
+
+      <div class="segmented" id="nSegmented">
+        <button class="btn" data-n="4">n=4</button>
+        <button class="btn active" data-n="6">n=6</button>
+        <button class="btn" data-n="12">n=12</button>
+        <button class="btn" data-n="24">n=24</button>
+        <button class="btn" data-n="48">n=48</button>
+        <button class="btn" data-n="96">n=96</button>
+      </div>
+
+      <button class="btn btn-play" id="autoPlayBtn">▶ 自动演示割圆</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Single View -->
+    <section id="singleView">
+      <div class="style-tabs" id="styleTabs"></div>
+      <div class="stage-wrapper" id="singleStageCard">
+        <div class="stage-aspect" id="singleStageContainer"></div>
+        <div class="stage-caption" id="singleStageCaption"></div>
+      </div>
+    </section>
+
+    <!-- Grid View -->
+    <section id="gridView" class="grid-view hidden"></section>
+  </main>
+
+  <script>
+    const STEPS = [
+      { n: 4, comment: '正方形开始：圆周长明显夹在 2.828 与 4.000 之间。' },
+      { n: 6, comment: '正六边形由 6 个等边三角形组成，内接周长刚好等于 3，一眼看出 π > 3！' },
+      { n: 12, comment: '边数翻倍到 12，多边形瞬间贴近圆弧，区间收窄到 3.10 ~ 3.21。' },
+      { n: 24, comment: '正 24 边形：第一位小数 .1 已稳固，误差缩小到 0.025。' },
+      { n: 48, comment: '正 48 边形：肉眼几乎分不清多边形与圆的边界，区间锁进 3.140 ~ 3.144。' },
+      { n: 96, comment: '公元前 250 年，阿基米德算到 96 边形，把 π 精确锁定在 3.14！' },
+    ];
+
+    const STYLES = [
+      {
+        id: 'A',
+        name: '风格 A · 复古孔版印刷 / 科学绘本风',
+        shortName: 'A · 孔版印刷绘本',
+        swatch: '#DC4C2E',
+        palette: ['#F4EFE6 棉花纸', '#1D4ED8 群青墨', '#DC4C2E 朱砂红', '#1A1A1A 铅字墨'],
+        desc: '无阴影、无圆角气泡，用棉纸纹理 + 衬线排版 + 1px 细线账本表格与叠加印刷感，像一本经典科学画报。',
+      },
+      {
+        id: 'B',
+        name: '风格 B · 暖阳绘本 / 明快插画风 (Kurzgesagt 感)',
+        shortName: 'B · 暖阳明快插画',
+        swatch: '#FF6B57',
+        palette: ['#FFF6E8 杏仁暖光', '#00A6A6 松石青', '#FF6B57 珊瑚橘', '#1D2B4F 靛蓝字'],
+        desc: '阳光杏桃暖底配柔和几何色块与圆润造型，亲和力极强、明快不刺眼，最受大众向科普视频欢迎。',
+      },
+      {
+        id: 'C',
+        name: '风格 C · 复古墨绿黑板 / 奶油粉笔课堂风',
+        shortName: 'C · 墨绿粉笔黑板',
+        swatch: '#1E3A34',
+        palette: ['#1E3A34 松木黑板', '#F7F3E8 奶油粉笔', '#7DD3C0 薄荷粉笔', '#F6D576 鹅黄粉笔'],
+        desc: '经典实体黑板木框 + 微颗粒手绘粉笔线条，既有老师板书的真实课堂氛围，又完全告别科技霓虹感。',
+      },
+      {
+        id: 'D',
+        name: '风格 D · 瑞士画廊 / 苹果极简留白风',
+        shortName: 'D · 瑞士极简画廊',
+        swatch: '#FF4F00',
+        palette: ['#F5F5F7 美术馆灰', '#111111 极黑', '#FF4F00 国际橙', '#86868B 细线灰'],
+        desc: '大幅呼吸感留白、去掉一切装饰卡片，只靠超大字号反差、细线标尺和一抹国际橙点睛，高级克制。',
+      },
+      {
+        id: 'E',
+        name: '风格 E · Vox / 包豪斯杂志拼贴风',
+        shortName: 'E · Vox 包豪斯拼贴',
+        swatch: '#FACC15',
+        palette: ['#FAF7F2 燕麦纸', '#2563EB 钴蓝', '#EF4444 番茄红', '#FACC15 亮黄'],
+        desc: '粗黑实线边框 + 硬朗直角投影 + 高纯度三原色块，节奏明快、抓人眼球，适合短视频平台传播。',
+      },
+    ];
+
+    const SERIF = "Georgia, 'STSong', 'SimSun', 'Songti SC', serif";
+    const SANS = "'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif";
+    const MONO = "'Cascadia Code', 'Consolas', monospace";
+
+    let state = {
+      mode: 'single',
+      activeStyle: 'A',
+      n: 6,
+      displayLower: 6 * Math.sin(Math.PI / 6),
+      displayUpper: 6 * Math.tan(Math.PI / 6),
+      autoPlay: false,
+      autoTimer: null,
+      tweenRaf: null,
+    };
+
+    function inscribedPerimeter(n) {
+      return n * Math.sin(Math.PI / n);
+    }
+
+    function circumscribedPerimeter(n) {
+      return n * Math.tan(Math.PI / n);
+    }
+
+    function getInscribedPts(cx, cy, r, n) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function getCircumscribedPts(cx, cy, r, n) {
+      const outerR = r / Math.cos(Math.PI / n);
+      const offset = Math.PI / n;
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + offset + (2 * Math.PI * i) / n;
+        pts.push(`${(cx + outerR * Math.cos(a)).toFixed(2)},${(cy + outerR * Math.sin(a)).toFixed(2)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function getStepInfo(n) {
+      const idx = STEPS.findIndex((s) => s.n === n);
+      return { step: STEPS[idx] || STEPS[1], idx: idx >= 0 ? idx : 1 };
+    }
+
+    function renderStageSVG(styleId, n, lowerVal, upperVal) {
+      const { step, idx } = getStepInfo(n);
+      const inscribedPts = (cx, cy, r) => getInscribedPts(cx, cy, r, n);
+      const circumscribedPts = (cx, cy, r) => getCircumscribedPts(cx, cy, r, n);
+      const hexSpokes = (cx, cy, r, color, opacity = 0.55) => {
+        if (n !== 6) return '';
+        return Array.from({ length: 6 })
+          .map((_, i) => {
+            const a = -Math.PI / 2 + (2 * Math.PI * i) / 6;
+            const x = (cx + r * Math.cos(a)).toFixed(1);
+            const y = (cy + r * Math.sin(a)).toFixed(1);
+            return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${color}" stroke-width="2" stroke-dasharray="6 5" opacity="${opacity}" />`;
+          })
+          .join('');
+      };
+
+      const mapBar = (val, x0, w, min = 2.75, max = 4.05) => {
+        const norm = Math.max(0, Math.min(1, (val - min) / (max - min)));
+        return x0 + norm * w;
+      };
+
+      // ================= STYLE A: Risograph Editorial Print =================
+      if (styleId === 'A') {
+        const cx = 440, cy = 505, r = 215;
+        const bx = 810, bw = 650, by = 615;
+        const lx = mapBar(lowerVal, bx, bw);
+        const ux = mapBar(upperVal, bx, bw);
+        const px = mapBar(Math.PI, bx, bw);
+
+        return `
+          <svg viewBox="0 0 1600 900" class="stage-svg">
+            <defs>
+              <filter id="paperGrainA">
+                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" result="noise" />
+                <feColorMatrix type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.15  0 0 0 0 0.1  0 0 0 0.045 0" />
+              </filter>
+            </defs>
+            <rect width="1600" height="900" fill="#F4EFE6" />
+            <rect width="1600" height="900" filter="url(#paperGrainA)" />
+
+            <!-- Editorial Outer Frame & Hairlines -->
+            <rect x="46" y="40" width="1508" height="820" fill="none" stroke="#1A1A1A" stroke-width="1.5" />
+            <line x1="46" y1="108" x2="1554" y2="108" stroke="#1A1A1A" stroke-width="1" />
+            <line x1="750" y1="108" x2="750" y2="860" stroke="#1A1A1A" stroke-width="1" />
+
+            <!-- Top Folio Bar -->
+            <text x="74" y="83" font-family="${MONO}" font-size="18" font-weight="700" letter-spacing="2" fill="#1A1A1A">FIG. 02 — ARCHIMEDES SQUEEZE</text>
+            <text x="1526" y="83" text-anchor="end" font-family="${MONO}" font-size="18" fill="#57534E">PLATE II · DIAMETER d = 1.000</text>
+
+            <!-- Left Print Diagram -->
+            <text x="74" y="160" font-family="${SERIF}" font-size="22" font-style="italic" fill="#57534E">Geometric Construction · n = ${n}</text>
+            <!-- Crosshairs & Print Registration Marks -->
+            <line x1="${cx - 285}" y1="${cy}" x2="${cx + 285}" y2="${cy}" stroke="rgba(26,26,26,0.16)" stroke-width="1" stroke-dasharray="4 6" />
+            <line x1="${cx}" y1="${cy - 285}" x2="${cx}" y2="${cy + 285}" stroke="rgba(26,26,26,0.16)" stroke-width="1" stroke-dasharray="4 6" />
+
+            <g style="mix-blend-mode: multiply;">
+              <polygon points="${circumscribedPts(cx, cy, r)}" fill="rgba(220, 76, 46, 0.14)" stroke="#DC4C2E" stroke-width="3" stroke-linejoin="round" />
+              <polygon points="${inscribedPts(cx, cy, r)}" fill="rgba(29, 78, 216, 0.14)" stroke="#1D4ED8" stroke-width="3" stroke-linejoin="round" />
+            </g>
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1A1A1A" stroke-width="2.5" />
+            ${hexSpokes(cx, cy, r, '#1D4ED8', 0.45)}
+            <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1A1A1A" />
+
+            <!-- Print Legend -->
+            <rect x="130" y="792" width="14" height="14" fill="#1D4ED8" />
+            <text x="154" y="805" font-family="${SANS}" font-size="19" fill="#1A1A1A">内接下界 (n·sin π/n)</text>
+            <rect x="400" y="792" width="14" height="14" fill="#DC4C2E" />
+            <text x="424" y="805" font-family="${SANS}" font-size="19" fill="#1A1A1A">外切上界 (n·tan π/n)</text>
+
+            <!-- Right Editorial Typography & Ledger -->
+            <text x="810" y="178" font-family="${SERIF}" font-size="48" font-weight="700" fill="#1A1A1A">用多边形，夹逼出圆周率</text>
+            <text x="810" y="222" font-family="${SANS}" font-size="21" fill="#57534E">当前阶数：正 ${n} 边形（第 ${idx + 1} / 6 阶）</text>
+            <line x1="810" y1="252" x2="1490" y2="252" stroke="#1A1A1A" stroke-width="1.5" />
+
+            <!-- Ledger Table -->
+            <text x="810" y="294" font-family="${MONO}" font-size="16" letter-spacing="1.5" fill="#57534E">LOWER BOUND (INSCRIBED)</text>
+            <text x="1490" y="294" text-anchor="end" font-family="${MONO}" font-size="16" letter-spacing="1.5" fill="#57534E">UPPER BOUND (CIRCUMSCRIBED)</text>
+            <text x="810" y="378" font-family="${MONO}" font-size="64" font-weight="700" fill="#1D4ED8">${lowerVal.toFixed(6)}</text>
+            <text x="1150" y="372" text-anchor="middle" font-family="${SERIF}" font-size="44" font-style="italic" fill="#1A1A1A">&lt; π &lt;</text>
+            <text x="1490" y="378" text-anchor="end" font-family="${MONO}" font-size="64" font-weight="700" fill="#DC4C2E">${upperVal.toFixed(6)}</text>
+            <line x1="810" y1="422" x2="1490" y2="422" stroke="#1A1A1A" stroke-width="1" />
+
+            <text x="810" y="468" font-family="${SANS}" font-size="20" fill="#57534E">区间误差宽度 (Δ = Upper - Lower)</text>
+            <text x="1490" y="468" text-anchor="end" font-family="${MONO}" font-size="26" font-weight="700" fill="#1A1A1A">${(upperVal - lowerVal).toFixed(6)}</text>
+            <line x1="810" y1="496" x2="1490" y2="496" stroke="#1A1A1A" stroke-width="1" />
+
+            <!-- Caliper Interval Scale -->
+            <text x="810" y="555" font-family="${MONO}" font-size="16" letter-spacing="1.5" fill="#57534E">SQUEEZE CALIPER [2.75 — 4.05]</text>
+            <line x1="${bx}" y1="${by}" x2="${bx + bw}" y2="${by}" stroke="rgba(26,26,26,0.22)" stroke-width="3" />
+            <rect x="${lx}" y="${by - 6}" width="${Math.max(4, ux - lx)}" height="12" fill="rgba(29,78,216,0.22)" stroke="#1A1A1A" stroke-width="1" />
+            <line x1="${px}" y1="${by - 24}" x2="${px}" y2="${by + 24}" stroke="#1A1A1A" stroke-width="2" />
+            <text x="${px}" y="${by + 48}" text-anchor="middle" font-family="${SERIF}" font-size="22" font-style="italic" font-weight="700" fill="#1A1A1A">π</text>
+            <circle cx="${lx}" cy="${by}" r="9" fill="#1D4ED8" stroke="#F4EFE6" stroke-width="2.5" />
+            <circle cx="${ux}" cy="${by}" r="9" fill="#DC4C2E" stroke="#F4EFE6" stroke-width="2.5" />
+
+            <!-- Editorial Footnote -->
+            <rect x="810" y="704" width="680" height="114" fill="rgba(26,26,26,0.03)" stroke="#1A1A1A" stroke-width="1" />
+            <foreignObject x="836" y="724" width="628" height="80">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:${SERIF};font-size:24px;line-height:1.5;color:#1A1A1A;">
+                ${step.comment}
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+      }
+
+      // ================= STYLE B: Sunny Geometric Illustration (Kurzgesagt-inspired) =================
+      if (styleId === 'B') {
+        const cx = 420, cy = 510, r = 195;
+        const bx = 810, bw = 640, by = 568;
+        const lx = mapBar(lowerVal, bx, bw);
+        const ux = mapBar(upperVal, bx, bw);
+        const px = mapBar(Math.PI, bx, bw);
+
+        return `
+          <svg viewBox="0 0 1600 900" class="stage-svg">
+            <defs>
+              <linearGradient id="sunnyBgB" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFF9EE" />
+                <stop offset="100%" stop-color="#FFEAD0" />
+              </linearGradient>
+              <linearGradient id="sunnyBarB" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00A6A6" />
+                <stop offset="100%" stop-color="#FF6B57" />
+              </linearGradient>
+            </defs>
+            <rect width="1600" height="900" fill="url(#sunnyBgB)" />
+
+            <!-- Soft Organic Sunlit Hills & Rings -->
+            <circle cx="1460" cy="110" r="240" fill="rgba(255, 183, 3, 0.18)" />
+            <circle cx="160" cy="840" r="260" fill="rgba(0, 166, 166, 0.08)" />
+            <circle cx="${cx}" cy="${cy}" r="310" fill="rgba(255, 255, 255, 0.55)" />
+            <circle cx="${cx}" cy="${cy}" r="265" fill="rgba(255, 214, 153, 0.25)" />
+
+            <!-- Friendly Header -->
+            <rect x="654" y="48" width="292" height="38" rx="19" fill="#FFE0B2" />
+            <text x="800" y="73" text-anchor="middle" font-family="${MONO}" font-size="16" font-weight="800" letter-spacing="2" fill="#C2410C">ARCHIMEDES · STEP ${idx + 1}/6</text>
+            <text x="800" y="136" text-anchor="middle" font-family="${SANS}" font-size="50" font-weight="800" fill="#1D2B4F">
+              <tspan fill="#00A6A6">内接</tspan> 与 <tspan fill="#FF6B57">外切</tspan> 多边形，把圆夹在中间
+            </text>
+
+            <!-- Left Sunlit Medallion Geometry -->
+            <circle cx="${cx}" cy="${cy}" r="235" fill="#FFFFFF" stroke="#FDE2C4" stroke-width="4" />
+            <polygon points="${circumscribedPts(cx, cy, r)}" fill="rgba(255, 107, 87, 0.15)" stroke="#FF6B57" stroke-width="4" stroke-linejoin="round" />
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255, 255, 255, 0.6)" stroke="#1D2B4F" stroke-width="4" />
+            <polygon points="${inscribedPts(cx, cy, r)}" fill="rgba(0, 166, 166, 0.16)" stroke="#00A6A6" stroke-width="4" stroke-linejoin="round" />
+            ${hexSpokes(cx, cy, r, '#00A6A6', 0.55)}
+            <circle cx="${cx}" cy="${cy}" r="6" fill="#1D2B4F" />
+
+            <!-- Playful Legend Pills -->
+            <rect x="180" y="782" width="210" height="44" rx="22" fill="#E0F7F6" />
+            <circle cx="208" cy="804" r="8" fill="#00A6A6" />
+            <text x="228" y="811" font-family="${SANS}" font-size="19" font-weight="700" fill="#0F766E">内接下界 &lt; π</text>
+
+            <rect x="420" y="782" width="210" height="44" rx="22" fill="#FFE8E4" />
+            <circle cx="448" cy="804" r="8" fill="#FF6B57" />
+            <text x="468" y="811" font-family="${SANS}" font-size="19" font-weight="700" fill="#C2410C">外切上界 &gt; π</text>
+
+            <!-- Right Storybook Cards -->
+            <rect x="756" y="210" width="230" height="58" rx="29" fill="#1D2B4F" />
+            <text x="871" y="248" text-anchor="middle" font-family="${SANS}" font-size="28" font-weight="800" fill="#FFFFFF">正 <tspan fill="#FFB703" font-family="${MONO}">${n}</tspan> 边形</text>
+            <text x="1010" y="247" font-family="${SANS}" font-size="21" font-weight="600" fill="#64748B">直径 d = 1 · 越来越像圆</text>
+
+            <!-- Inequality Card -->
+            <rect x="756" y="294" width="748" height="170" rx="28" fill="#FFFFFF" stroke="#F8DCC0" stroke-width="3" />
+            <text x="804" y="388" font-family="${MONO}" font-size="56" font-weight="800" fill="#00A6A6">${lowerVal.toFixed(6)}</text>
+            <text x="1130" y="384" text-anchor="middle" font-family="${SANS}" font-size="40" font-weight="800" fill="#1D2B4F">&lt; π &lt;</text>
+            <text x="1456" y="388" text-anchor="end" font-family="${MONO}" font-size="56" font-weight="800" fill="#FF6B57">${upperVal.toFixed(6)}</text>
+            <text x="1130" y="434" text-anchor="middle" font-family="${MONO}" font-size="19" fill="#64748B">夹逼误差仅剩 ${(upperVal - lowerVal).toFixed(6)}</text>
+
+            <!-- Squeeze Slider Card -->
+            <rect x="756" y="490" width="748" height="150" rx="28" fill="#FFFFFF" stroke="#F8DCC0" stroke-width="3" />
+            <text x="804" y="532" font-family="${SANS}" font-size="19" font-weight="700" fill="#475569">夹逼区间收窄进度</text>
+            <rect x="${bx}" y="${by}" width="${bw}" height="12" rx="6" fill="#F1F5F9" />
+            <rect x="${lx}" y="${by - 2}" width="${Math.max(8, ux - lx)}" height="16" rx="8" fill="url(#sunnyBarB)" />
+            <circle cx="${px}" cy="${by + 6}" r="14" fill="#FFB703" stroke="#FFFFFF" stroke-width="3" />
+            <text x="${px}" y="${by + 42}" text-anchor="middle" font-family="${MONO}" font-size="20" font-weight="800" fill="#1D2B4F">π</text>
+            <circle cx="${lx}" cy="${by + 6}" r="11" fill="#00A6A6" stroke="#FFFFFF" stroke-width="3" />
+            <circle cx="${ux}" cy="${by + 6}" r="11" fill="#FF6B57" stroke="#FFFFFF" stroke-width="3" />
+
+            <!-- Friendly Commentary Bubble -->
+            <rect x="756" y="666" width="748" height="134" rx="28" fill="#FFFBEB" stroke="#FCD34D" stroke-width="3" />
+            <foreignObject x="794" y="694" width="672" height="86">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:${SANS};font-size:25px;font-weight:600;line-height:1.5;color:#1D2B4F;">
+                ${step.comment}
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+      }
+
+      // ================= STYLE C: Artisan Pine-Green Chalkboard =================
+      if (styleId === 'C') {
+        const cx = 435, cy = 495, r = 205;
+        const bx = 815, bw = 645, by = 565;
+        const lx = mapBar(lowerVal, bx, bw);
+        const ux = mapBar(upperVal, bx, bw);
+        const px = mapBar(Math.PI, bx, bw);
+
+        return `
+          <svg viewBox="0 0 1600 900" class="stage-svg">
+            <defs>
+              <filter id="chalkDustC">
+                <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" result="noise" />
+                <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0.98  0 0 0 0 0.92  0 0 0 0.05 0" />
+              </filter>
+              <filter id="chalkStrokeC" x="-5%" y="-5%" width="110%" height="110%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" result="turb" />
+                <feDisplacementMap in="SourceGraphic" in2="turb" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
+
+            <!-- Oak Wood Frame -->
+            <rect width="1600" height="900" fill="#6B4423" />
+            <rect x="18" y="18" width="1564" height="864" rx="10" fill="#8B5E34" />
+            <rect x="30" y="30" width="1540" height="840" rx="6" fill="#1E3A34" />
+            <rect x="30" y="30" width="1540" height="840" filter="url(#chalkDustC)" />
+
+            <!-- Chalk Tray at Bottom -->
+            <rect x="30" y="852" width="1540" height="18" fill="#5C3A1E" />
+            <rect x="260" y="844" width="54" height="8" rx="3" fill="#F7F3E8" />
+            <rect x="330" y="844" width="42" height="8" rx="3" fill="#F6D576" />
+
+            <!-- Top Chalk Title -->
+            <text x="84" y="102" font-family="${SANS}" font-size="22" font-weight="600" fill="#99B8AF">第 2 课 · 阿基米德割圆术</text>
+            <text x="84" y="160" font-family="${SANS}" font-size="48" font-weight="800" fill="#F7F3E8">把圆夹在「<tspan fill="#7DD3C0">内接</tspan>」与「<tspan fill="#F6D576">外切</tspan>」多边形之间</text>
+            <path d="M 84 182 Q 460 176 920 184" fill="none" stroke="rgba(247, 243, 232, 0.35)" stroke-width="2.5" filter="url(#chalkStrokeC)" />
+
+            <!-- Left Chalkboard Diagram -->
+            <g filter="url(#chalkStrokeC)">
+              <polygon points="${circumscribedPts(cx, cy, r)}" fill="rgba(246, 213, 118, 0.08)" stroke="#F6D576" stroke-width="3.5" stroke-linejoin="round" />
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F7F3E8" stroke-width="3.8" />
+              <polygon points="${inscribedPts(cx, cy, r)}" fill="rgba(125, 211, 192, 0.1)" stroke="#7DD3C0" stroke-width="3.5" stroke-linejoin="round" />
+              ${hexSpokes(cx, cy, r, '#7DD3C0', 0.65)}
+            </g>
+            <circle cx="${cx}" cy="${cy}" r="5" fill="#F7F3E8" />
+            <text x="${cx}" y="772" text-anchor="middle" font-family="${SANS}" font-size="22" fill="#D1E4DE">直径 d = 1 · 当前正 <tspan fill="#F6D576" font-family="${MONO}" font-weight="800">${n}</tspan> 边形</text>
+
+            <!-- Right Chalkboard Notes -->
+            <text x="815" y="255" font-family="${SANS}" font-size="24" fill="#99B8AF">内接周长 &lt; 圆周长 &lt; 外切周长：</text>
+            <text x="815" y="346" font-family="${MONO}" font-size="60" font-weight="800" fill="#7DD3C0">${lowerVal.toFixed(6)}</text>
+            <text x="1138" y="340" text-anchor="middle" font-family="${SERIF}" font-size="44" font-style="italic" fill="#F7F3E8">&lt; π &lt;</text>
+            <text x="1465" y="346" text-anchor="end" font-family="${MONO}" font-size="60" font-weight="800" fill="#F6D576">${upperVal.toFixed(6)}</text>
+
+            <text x="815" y="408" font-family="${MONO}" font-size="21" fill="rgba(247,243,232,0.65)">n · sin(180°/n)   &lt;   π   &lt;   n · tan(180°/n)</text>
+
+            <!-- Chalk Number Line Sketch -->
+            <text x="815" y="498" font-family="${SANS}" font-size="22" fill="#D1E4DE">数轴夹逼范围（误差：${(upperVal - lowerVal).toFixed(6)}）</text>
+            <line x1="${bx}" y1="${by}" x2="${bx + bw}" y2="${by}" stroke="rgba(247,243,232,0.3)" stroke-width="3" filter="url(#chalkStrokeC)" />
+            <line x1="${lx}" y1="${by}" x2="${ux}" y2="${by}" stroke="#7DD3C0" stroke-width="8" opacity="0.7" filter="url(#chalkStrokeC)" />
+            <line x1="${px}" y1="${by - 26}" x2="${px}" y2="${by + 26}" stroke="#F7F3E8" stroke-width="3" />
+            <text x="${px}" y="${by + 54}" text-anchor="middle" font-family="${SERIF}" font-size="26" font-weight="700" fill="#F7F3E8">π</text>
+            <circle cx="${lx}" cy="${by}" r="10" fill="#7DD3C0" />
+            <circle cx="${ux}" cy="${by}" r="10" fill="#F6D576" />
+
+            <!-- Chalk Box Takeaway -->
+            <rect x="815" y="668" width="665" height="122" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(246, 213, 118, 0.5)" stroke-width="2" stroke-dasharray="10 6" />
+            <foreignObject x="844" y="692" width="608" height="84">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:${SANS};font-size:24px;line-height:1.5;color:#F7F3E8;">
+                <span style="color:#F6D576;font-weight:700;">笔记：</span>${step.comment}
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+      }
+
+      // ================= STYLE D: Swiss Minimalist / Dieter Rams =================
+      if (styleId === 'D') {
+        const cx = 420, cy = 515, r = 225;
+        const bx = 860, bw = 620, by = 605;
+        const lx = mapBar(lowerVal, bx, bw);
+        const ux = mapBar(upperVal, bx, bw);
+        const px = mapBar(Math.PI, bx, bw);
+
+        return `
+          <svg viewBox="0 0 1600 900" class="stage-svg">
+            <rect width="1600" height="900" fill="#F5F5F7" />
+
+            <!-- Swiss Grid Header -->
+            <text x="86" y="106" font-family="${MONO}" font-size="18" font-weight="700" letter-spacing="3" fill="#86868B">02 / SQUEEZE THEOREM</text>
+            <text x="1514" y="106" text-anchor="end" font-family="${MONO}" font-size="18" font-weight="700" fill="#FF4F00">N = ${String(n).padStart(2, '0')}</text>
+            <line x1="86" y1="132" x2="1514" y2="132" stroke="#D2D2D7" stroke-width="1.5" />
+
+            <text x="86" y="218" font-family="${SANS}" font-size="58" font-weight="800" letter-spacing="-1.5" fill="#111111">内接与外切夹逼</text>
+
+            <!-- Pure Unboxed Geometry -->
+            <polygon points="${circumscribedPts(cx, cy, r)}" fill="none" stroke="#FF4F00" stroke-width="2.5" stroke-linejoin="round" />
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#111111" stroke-width="2.5" />
+            <polygon points="${inscribedPts(cx, cy, r)}" fill="rgba(17, 17, 17, 0.04)" stroke="#86868B" stroke-width="2" stroke-linejoin="round" />
+            ${hexSpokes(cx, cy, r, '#86868B', 0.45)}
+            <circle cx="${cx}" cy="${cy}" r="3.5" fill="#111111" />
+
+            <text x="195" y="818" font-family="${MONO}" font-size="16" fill="#86868B">● INSCRIBED LOWER</text>
+            <text x="445" y="818" font-family="${MONO}" font-size="16" fill="#FF4F00">● CIRCUMSCRIBED UPPER</text>
+
+            <!-- Right Typographic Contrast -->
+            <text x="860" y="216" font-family="${MONO}" font-size="16" letter-spacing="2" fill="#86868B">LOWER BOUND</text>
+            <text x="860" y="302" font-family="${MONO}" font-size="78" font-weight="800" fill="#111111">${lowerVal.toFixed(6)}</text>
+            <line x1="860" y1="336" x2="1480" y2="336" stroke="#D2D2D7" stroke-width="1.5" />
+
+            <text x="860" y="388" font-family="${MONO}" font-size="16" letter-spacing="2" fill="#FF4F00">UPPER BOUND</text>
+            <text x="860" y="474" font-family="${MONO}" font-size="78" font-weight="800" fill="#FF4F00">${upperVal.toFixed(6)}</text>
+            <line x1="860" y1="508" x2="1480" y2="508" stroke="#D2D2D7" stroke-width="1.5" />
+
+            <!-- Razor-Thin Precision Caliper -->
+            <text x="860" y="560" font-family="${MONO}" font-size="16" fill="#86868B">INTERVAL WIDTH · ${(upperVal - lowerVal).toFixed(6)}</text>
+            <line x1="${bx}" y1="${by}" x2="${bx + bw}" y2="${by}" stroke="#D2D2D7" stroke-width="3" />
+            <line x1="${lx}" y1="${by}" x2="${ux}" y2="${by}" stroke="#111111" stroke-width="6" />
+            <circle cx="${px}" cy="${by}" r="7" fill="#FF4F00" />
+            <text x="${px}" y="${by + 36}" text-anchor="middle" font-family="${MONO}" font-size="18" font-weight="800" fill="#FF4F00">π</text>
+            <line x1="${lx}" y1="${by - 16}" x2="${lx}" y2="${by + 16}" stroke="#111111" stroke-width="2.5" />
+            <line x1="${ux}" y1="${by - 16}" x2="${ux}" y2="${by + 16}" stroke="#FF4F00" stroke-width="2.5" />
+
+            <!-- Clean Minimalist Summary -->
+            <foreignObject x="860" y="700" width="620" height="110">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:${SANS};font-size:24px;font-weight:500;line-height:1.55;color:#3A3A3C;">
+                ${step.comment}
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+      }
+
+      // ================= STYLE E: Bold Bauhaus / Vox Magazine Pop =================
+      const cx = 420, cy = 510, r = 195;
+      const bx = 815, bw = 640, by = 562;
+      const lx = mapBar(lowerVal, bx, bw);
+      const ux = mapBar(upperVal, bx, bw);
+      const px = mapBar(Math.PI, bx, bw);
+
+      return `
+        <svg viewBox="0 0 1600 900" class="stage-svg">
+          <defs>
+            <pattern id="dotPatternE" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+              <circle cx="4" cy="4" r="1.5" fill="rgba(24, 24, 27, 0.12)" />
+            </pattern>
+          </defs>
+          <rect width="1600" height="900" fill="#FAF7F2" />
+          <rect width="1600" height="900" fill="url(#dotPatternE)" />
+
+          <!-- Yellow Header Banner Block -->
+          <rect x="76" y="48" width="250" height="44" fill="#FACC15" stroke="#18181B" stroke-width="3" />
+          <text x="201" y="77" text-anchor="middle" font-family="${MONO}" font-size="18" font-weight="800" fill="#18181B">STEP 02 · SQUEEZE</text>
+
+          <rect x="1320" y="48" width="204" height="44" fill="#18181B" />
+          <text x="1422" y="77" text-anchor="middle" font-family="${MONO}" font-size="20" font-weight="800" fill="#FACC15">N = ${n}</text>
+
+          <text x="76" y="156" font-family="${SANS}" font-size="54" font-weight="900" fill="#18181B">
+            把圆夹在 <tspan fill="#2563EB">蓝</tspan> 与 <tspan fill="#EF4444">红</tspan> 的正多边形中间！
+          </text>
+
+          <!-- Left Bauhaus Panel with Hard Offset Shadow -->
+          <rect x="84" y="208" width="640" height="632" fill="#18181B" />
+          <rect x="76" y="200" width="640" height="632" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5" />
+
+          <polygon points="${circumscribedPts(cx - 24, cy - 10, r)}" fill="rgba(239, 68, 68, 0.14)" stroke="#EF4444" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="${cx - 24}" cy="${cy - 10}" r="${r}" fill="none" stroke="#18181B" stroke-width="4" />
+          <polygon points="${inscribedPts(cx - 24, cy - 10, r)}" fill="rgba(37, 99, 235, 0.16)" stroke="#2563EB" stroke-width="4" stroke-linejoin="round" />
+          ${hexSpokes(cx - 24, cy - 10, r, '#2563EB', 0.55)}
+          <circle cx="${cx - 24}" cy="${cy - 10}" r="6" fill="#18181B" />
+
+          <rect x="116" y="766" width="248" height="38" fill="#2563EB" stroke="#18181B" stroke-width="2.5" />
+          <text x="240" y="792" text-anchor="middle" font-family="${SANS}" font-size="18" font-weight="800" fill="#FFFFFF">内接下界 &lt; π</text>
+          <rect x="396" y="766" width="248" height="38" fill="#EF4444" stroke="#18181B" stroke-width="2.5" />
+          <text x="520" y="792" text-anchor="middle" font-family="${SANS}" font-size="18" font-weight="800" fill="#FFFFFF">外切上界 &gt; π</text>
+
+          <!-- Right Stacked Bauhaus Cards -->
+          <rect x="774" y="208" width="758" height="220" fill="#18181B" />
+          <rect x="766" y="200" width="758" height="220" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5" />
+          <text x="806" y="250" font-family="${MONO}" font-size="17" font-weight="800" fill="#18181B">PERIMETER INEQUALITY (d = 1)</text>
+          <text x="806" y="344" font-family="${MONO}" font-size="56" font-weight="900" fill="#2563EB">${lowerVal.toFixed(6)}</text>
+          <text x="1145" y="340" text-anchor="middle" font-family="${SANS}" font-size="40" font-weight="900" fill="#18181B">&lt; π &lt;</text>
+          <text x="1486" y="344" text-anchor="end" font-family="${MONO}" font-size="56" font-weight="900" fill="#EF4444">${upperVal.toFixed(6)}</text>
+          <text x="806" y="394" font-family="${MONO}" font-size="18" font-weight="700" fill="#52525B">GAP = ${(upperVal - lowerVal).toFixed(6)}</text>
+
+          <!-- Yellow Highlight Squeeze Block -->
+          <rect x="774" y="466" width="758" height="162" fill="#18181B" />
+          <rect x="766" y="458" width="758" height="162" fill="#FACC15" stroke="#18181B" stroke-width="3.5" />
+          <text x="806" y="504" font-family="${SANS}" font-size="20" font-weight="900" fill="#18181B">区间夹逼刻度尺</text>
+          <rect x="${bx}" y="${by}" width="${bw}" height="14" fill="#FFFFFF" stroke="#18181B" stroke-width="2.5" />
+          <rect x="${lx}" y="${by}" width="${Math.max(6, ux - lx)}" height="14" fill="#18181B" />
+          <rect x="${px - 4}" y="${by - 18}" width="8" height="50" fill="#18181B" />
+          <text x="${px}" y="${by + 54}" text-anchor="middle" font-family="${MONO}" font-size="20" font-weight="900" fill="#18181B">π</text>
+          <rect x="${lx - 9}" y="${by - 7}" width="18" height="28" fill="#2563EB" stroke="#18181B" stroke-width="2.5" />
+          <rect x="${ux - 9}" y="${by - 7}" width="18" height="28" fill="#EF4444" stroke="#18181B" stroke-width="2.5" />
+
+          <!-- Bottom Commentary Block -->
+          <rect x="774" y="674" width="758" height="166" fill="#18181B" />
+          <rect x="766" y="666" width="758" height="166" fill="#FFFFFF" stroke="#18181B" stroke-width="3.5" />
+          <foreignObject x="806" y="700" width="678" height="106">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:${SANS};font-size:25px;font-weight:800;line-height:1.48;color:#18181B;">
+              ${step.comment}
+            </div>
+          </foreignObject>
+        </svg>
+      `;
+    }
+
+    function renderStyleTabs() {
+      const container = document.getElementById('styleTabs');
+      container.innerHTML = STYLES.map(
+        (s) => `
+        <button class="style-tab ${s.id === state.activeStyle ? 'active' : ''}" data-style="${s.id}">
+          <span class="swatch-dot" style="background:${s.swatch};"></span>
+          <span>${s.shortName}</span>
+        </button>
+      `,
+      ).join('');
+    }
+
+    function renderSingleStage() {
+      const styleObj = STYLES.find((s) => s.id === state.activeStyle);
+      document.getElementById('singleStageContainer').innerHTML = renderStageSVG(
+        state.activeStyle,
+        state.n,
+        state.displayLower,
+        state.displayUpper,
+      );
+      document.getElementById('singleStageCaption').innerHTML = `
+        <div class="caption-left">
+          <h3>${styleObj.name}</h3>
+          <p>${styleObj.desc}</p>
+        </div>
+        <div class="palette-chips">
+          ${styleObj.palette
+            .map((p) => {
+              const hex = p.split(' ')[0];
+              return `<span class="chip"><span class="swatch-dot" style="background:${hex};"></span>${p}</span>`;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    function renderGridStages() {
+      const grid = document.getElementById('gridView');
+      grid.innerHTML = STYLES.map(
+        (s) => `
+        <div class="stage-wrapper">
+          <div class="grid-card-header">
+            <span class="grid-card-title">${s.name}</span>
+            <button class="pick-btn" data-pick="${s.id}">放大看这一套</button>
+          </div>
+          <div class="stage-aspect">
+            ${renderStageSVG(s.id, state.n, state.displayLower, state.displayUpper)}
+          </div>
+        </div>
+      `,
+      ).join('');
+    }
+
+    function renderAll() {
+      const singleView = document.getElementById('singleView');
+      const gridView = document.getElementById('gridView');
+      if (state.mode === 'single') {
+        singleView.classList.remove('hidden');
+        gridView.classList.add('hidden');
+        renderStyleTabs();
+        renderSingleStage();
+      } else {
+        singleView.classList.add('hidden');
+        gridView.classList.remove('hidden');
+        renderGridStages();
+      }
+    }
+
+    function setTargetN(nextN) {
+      if (state.tweenRaf) {
+        cancelAnimationFrame(state.tweenRaf);
+      }
+      state.n = nextN;
+      document.querySelectorAll('#nSegmented .btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.n) === nextN);
+      });
+
+      const fromL = state.displayLower;
+      const fromU = state.displayUpper;
+      const toL = inscribedPerimeter(nextN);
+      const toU = circumscribedPerimeter(nextN);
+      const start = performance.now();
+      const duration = 320;
+
+      function tick(now) {
+        const rawT = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - rawT, 3);
+        state.displayLower = fromL + (toL - fromL) * eased;
+        state.displayUpper = fromU + (toU - fromU) * eased;
+        if (state.mode === 'single') {
+          renderSingleStage();
+        } else {
+          renderGridStages();
+        }
+        if (rawT < 1) {
+          state.tweenRaf = requestAnimationFrame(tick);
+        }
+      }
+      state.tweenRaf = requestAnimationFrame(tick);
+    }
+
+    function toggleAutoPlay() {
+      const btn = document.getElementById('autoPlayBtn');
+      if (state.autoPlay) {
+        state.autoPlay = false;
+        clearInterval(state.autoTimer);
+        btn.textContent = '▶ 自动演示割圆';
+        btn.classList.remove('playing');
+      } else {
+        state.autoPlay = true;
+        btn.textContent = '⏸ 停止自动演示';
+        btn.classList.add('playing');
+        const seq = [4, 6, 12, 24, 48, 96];
+        state.autoTimer = setInterval(() => {
+          const curIdx = seq.indexOf(state.n);
+          const nextN = seq[(curIdx + 1) % seq.length];
+          setTargetN(nextN);
+        }, 1500);
+      }
+    }
+
+    // Event bindings
+    document.getElementById('modeSegmented').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.mode = btn.dataset.mode;
+      document.querySelectorAll('#modeSegmented .btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === state.mode);
+      });
+      renderAll();
+    });
+
+    document.getElementById('nSegmented').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-n]');
+      if (!btn) return;
+      setTargetN(Number(btn.dataset.n));
+    });
+
+    document.getElementById('styleTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-style]');
+      if (!btn) return;
+      state.activeStyle = btn.dataset.style;
+      renderAll();
+    });
+
+    document.getElementById('gridView').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick]');
+      if (!btn) return;
+      state.activeStyle = btn.dataset.pick;
+      state.mode = 'single';
+      document.querySelectorAll('#modeSegmented .btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === 'single');
+      });
+      renderAll();
+    });
+
+    document.getElementById('autoPlayBtn').addEventListener('click', toggleAutoPlay);
+
+    renderAll();
+  </script>
+</body>
+</html>
