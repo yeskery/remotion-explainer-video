@@ -1,6 +1,18 @@
 # Visual Style Specifications (Styles A–E)
 
-Each style uses a coherent design-history grammar rather than generic rounded-card dark neon. Always match `theme.fadeColor` on the final outro fade overlay so the video resolves smoothly into its own canvas.
+Use these as art directions. Keep visual meaning stable across shots. If the ending fades to paper, match `theme.fadeColor`. A held result or a motivated cut can also close a scene.
+
+## 构图、材质与动作
+
+| 风格 | 主体与空间 | 适合的连续动作 |
+|---|---|---|
+| A 孔版印刷 | 主图占据跨页中心，文字贴近所指对象。用局部网点、少量套印偏移表现纸墨，细线与文字保持清晰。 | 先印轮廓，再分色补出关键区域。两幅图可沿共有的基线翻页。 |
+| B 暖阳绘本 | 主体有清楚的剪影，用前景遮挡与远景明度区分空间。局部暖光给出方向。 | 沿弧线拾取、放下物体，接触时短促回弹。镜头跟随实物跨越前后景。 |
+| C 黑板粉笔 | 保留推导所需的前一步。板书两侧分别安排已知量和变化量，粉尘只在书写、擦除处出现。 | 按笔顺揭示线段和符号。圈出变化量，擦掉失效部分，让下一步在原位置继续。 |
+| D 瑞士画廊 | 用非对称栏宽、基线、留白组织文字与主图。国际橙只标记当前焦点。 | 对齐同一刻度平移或重排，用细线牵引视线，精确停住，避免弹跳干扰读数。 |
+| E 包豪斯拼贴 | 大字和单个几何主体形成张力。用纸套切口、唱针轴心、局部印纹等可辨认细节建立物性。按题材另选主体。 | 让剪纸沿同一边缘抽出、翻转或重新排列。以圆形、斜切面或色块接续下个动作，硬阴影跟随实体。 |
+
+以 1920×1080 为以下尺寸的参考。手机竖屏优先重排为上下关系，保持主体、关键对照与字幕的可读尺寸。先检查最大值、最长文本和最拥挤的一帧。原始形状较多时使用缩放镜头、分组或局部放大。
 
 ---
 
@@ -46,4 +58,4 @@ Each style uses a coherent design-history grammar rather than generic rounded-ca
 - **Background & Texture**: Warm oat paper `#FAF7F2` with crisp dot matrix (`radial-gradient(rgba(24, 24, 27, 0.13) 1.5px, transparent 1.5px)`, `28px 28px`).
 - **Colors**: Carbon `#18181B`, muted `#3F3F46`, Cobalt Blue `#2563EB`, Tomato Red `#EF4444`, Sunflower Yellow `#FACC15`.
 - **Shapes**: Sharp `0px` corners, thick `3.5px solid #18181B` borders, crisp hard offset shadows (`7px 7px 0px #18181B`), bold `#FACC15` highlight blocks.
-- **Editorial Layout Tip**: Pair a crisp top masthead (left topic tag + right current chapter label) and thin bottom chapter progress bar with bold Mondrian/Bauhaus primary-color hero geometric blocks (cobalt blue rectangles, tomato triangles, sunflower circles) on Act 1 and full-color takeaway cards featuring inline vector mini-diagrams on Act 4.
+- **杂志版式**　多章节时，可用左侧主题标签与右侧章节名组成统一报头，在字幕安全区上方放细进度条。开场让钴蓝矩形、番茄红三角或明黄圆形参与演示。结尾若使用总结卡，给每个结论配一幅能解释它的矢量小图。

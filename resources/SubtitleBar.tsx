@@ -76,29 +76,24 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
 }) => {
   const frame = useCurrentFrame();
 
-  const activeCue = cues.find(
-    (cue) => frame >= cue.startFrame && frame <= cue.startFrame + cue.durationFrames + 6,
+  const index = cues.findIndex(
+    (cue, i) => cue.durationFrames > 0 && frame >= cue.startFrame &&
+      frame < cue.startFrame + cue.durationFrames + 6 &&
+      frame < (cues[i + 1]?.startFrame ?? Infinity),
   );
-
+  const activeCue = cues[index];
   if (!activeCue) {
     return null;
   }
 
   const localFrame = frame - activeCue.startFrame;
-  const fadeOutStart = activeCue.durationFrames;
-  const opacity = interpolate(
-    localFrame,
-    [0, 5, fadeOutStart, fadeOutStart + 6],
-    [0, 1, 1, 0],
-    {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-    },
-  );
-  const translateY = interpolate(localFrame, [0, 5], [8, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const previous = cues[index - 1];
+  const continuous = previous && previous.startFrame + previous.durationFrames >= activeCue.startFrame;
+  const entrance = continuous ? 1 : Math.min(1, (localFrame + 1) / Math.min(5, activeCue.durationFrames));
+  const opacity = entrance * interpolate(localFrame,
+    [activeCue.durationFrames, activeCue.durationFrames + 6], [1, 0],
+    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const translateY = 8 * (1 - entrance);
 
   const theme = VIDEO_THEMES[themeId];
   const captionStyle = CAPTION_THEME_STYLES[themeId];

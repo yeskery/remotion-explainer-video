@@ -2,25 +2,43 @@
 /**
  * Procedural stereo WAV audio generator for Remotion explainer videos.
  * Usage:
- *   node generate-audio.mjs --out <dir> [--duration 30] [--mood calm|tech]
+ *   node generate-audio.mjs --out <dir> [--duration 30] [--mood calm|tech|groove|tension]
+ *     [--bpm 96] [--ambience vinyl|rain] [--foley]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const SAMPLE_RATE = 44100;
+const TEMPO = { calm: 96, tech: 120, groove: 100, tension: 84 };
 
 function parseArgs(argv) {
-  const opts = { out: './public/audio', duration: 30, mood: 'calm' };
+  const opts = { out: './public/audio', duration: 30, mood: 'calm', ambience: 'none', foley: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--out' && argv[i + 1]) {
       opts.out = argv[++i];
     } else if (arg === '--duration' && argv[i + 1]) {
-      opts.duration = Math.max(2, Number(argv[++i]) || 30);
+      opts.duration = Number(argv[++i]);
     } else if (arg === '--mood' && argv[i + 1]) {
-      opts.mood = argv[++i] === 'tech' ? 'tech' : 'calm';
+      opts.mood = argv[++i];
+    } else if (arg === '--bpm' && argv[i + 1]) {
+      opts.bpm = Number(argv[++i]);
+    } else if (arg === '--ambience' && argv[i + 1]) {
+      opts.ambience = argv[++i];
+    } else if (arg === '--foley') {
+      opts.foley = true;
+    } else if (arg === '--help') {
+      console.log('node generate-audio.mjs [--out dir] [--duration seconds] [--mood calm|tech|groove|tension] [--bpm 40..200] [--ambience none|vinyl|rain] [--foley]');
+      process.exit(0);
+    } else {
+      throw new Error('Unknown or incomplete option: ' + arg);
     }
   }
+  if (!Object.hasOwn(TEMPO, opts.mood)) throw new Error('Choose calm, tech, groove or tension.');
+  opts.bpm ??= TEMPO[opts.mood];
+  if (!(opts.bpm >= 40 && opts.bpm <= 200)) throw new Error('BPM must be between 40 and 200.');
+  if (!Number.isFinite(opts.duration) || opts.duration <= 0) throw new Error('Duration must be positive.');
+  if (!['none', 'vinyl', 'rain'].includes(opts.ambience)) throw new Error('Choose none, vinyl or rain.');
   return opts;
 }
 
@@ -65,13 +83,13 @@ function writeWavStereo(outDir, filename, left, right) {
   return { fullPath, bytes: buffer.length };
 }
 
-function generateBgm(outDir, durationSec, mood) {
+function generateBgm(outDir, durationSec, mood, bpm) {
   const totalSamples = Math.floor(durationSec * SAMPLE_RATE);
   const left = new Float64Array(totalSamples);
   const right = new Float64Array(totalSamples);
 
   const chords =
-    mood === 'tech'
+    mood === 'tech' || mood === 'tension'
       ? [
           { root: 110.0, voices: [110.0, 164.81, 196.0, 246.94, 261.63], arp: [220.0, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63] },
           { root: 87.31, voices: [87.31, 130.81, 164.81, 220.0, 261.63], arp: [174.61, 261.63, 329.63, 440.0, 523.25, 440.0, 329.63, 261.63] },
@@ -85,7 +103,8 @@ function generateBgm(outDir, durationSec, mood) {
           { root: 110.0, voices: [110.0, 138.59, 164.81, 185.0, 246.94], arp: [220.0, 277.18, 329.63, 369.99, 493.88, 369.99, 329.63, 277.18] },
         ];
 
-  const barDuration = mood === 'tech' ? 2.0 : 2.5;
+  const barDuration = 240 / bpm;
+  const decayRate = {tech: 8.2, calm: 5.8, groove: 10, tension: 4}[mood];
   const fadeTime = 0.08;
   const numBars = Math.ceil(durationSec / barDuration);
 
@@ -112,7 +131,7 @@ function generateBgm(outDir, durationSec, mood) {
 
       const breath =
         mood === 'tech'
-          ? 0.72 + 0.28 * Math.sin(Math.PI * Math.pow((t * 2.0) % 1.0, 0.7))
+          ? 0.72 + 0.28 * Math.sin(Math.PI * Math.pow((t * (bpm / 60)) % 1.0, 0.7))
           : 0.84 + 0.16 * Math.sin((2 * Math.PI * localT) / barDuration);
 
       let padL = 0;
@@ -131,16 +150,33 @@ function generateBgm(outDir, durationSec, mood) {
             0.2 * Math.sin(2 * Math.PI * 2 * (freq + detune) * localT));
       }
 
+      const beat = (localT + barDuration) * 4 / barDuration;
       const sub = 0.15 * Math.sin(2 * Math.PI * chord.root * 0.5 * localT);
       left[i] += barEnv * (padL * breath + sub);
       right[i] += barEnv * (padR * breath + sub);
+      if (mood === 'groove' || mood === 'tension') {
+        const age = (beat % 1) * barDuration / 4;
+        const kick = Math.sin(2 * Math.PI * (54 * age + 2.1 * (1 - Math.exp(-48 * age))));
+        const backbeat = Math.floor(beat) % 2 === 1;
+        const bass = Math.sin(Math.PI * chord.root * localT);
+        let rhythm = 0.34 * kick * Math.exp(-16 * age);
+        if (mood === 'tension') {
+          rhythm = 0.26 * bass * Math.exp(-9 * age) + 0.12 * kick * Math.exp(-18 * age);
+        } else if (backbeat) {
+          rhythm = 0.17 * Math.sin(2 * Math.PI * 354 * age) * Math.exp(-48 * age);
+        }
+        left[i] += rhythm * barEnv;
+        right[i] += rhythm * barEnv;
+      }
     }
 
     const stepDur = barDuration / 8;
     for (let step = 0; step < 8; step++) {
-      const noteStartSec = barStartSec + step * stepDur;
+      if (mood === 'tension' && step !== 0 && step !== 6) continue;
+      const swing = mood === 'groove' && step % 2 === 1 ? 0.14 : 0;
+      const noteStartSec = barStartSec + (step + swing) * stepDur;
       if (noteStartSec >= durationSec) continue;
-      const noteFreq = chord.arp[step % chord.arp.length];
+      const noteFreq = chord.arp[step] * (mood === 'tension' ? 0.5 : 1);
       const noteDur = mood === 'tech' ? 0.38 : 0.55;
       const nStart = Math.floor(noteStartSec * SAMPLE_RATE);
       const nEnd = Math.min(totalSamples, Math.floor((noteStartSec + noteDur) * SAMPLE_RATE));
@@ -149,7 +185,7 @@ function generateBgm(outDir, durationSec, mood) {
       for (let i = nStart; i < nEnd; i++) {
         const nt = (i - nStart) / SAMPLE_RATE;
         const attack = Math.min(1, nt / 0.01);
-        const decay = Math.exp(-nt * (mood === 'tech' ? 8.2 : 5.8));
+        const decay = Math.exp(-nt * decayRate);
         const tone =
           0.085 *
           attack *
@@ -273,18 +309,63 @@ function generateWhoosh(outDir) {
   return writeWavStereo(outDir, 'whoosh.wav', left, right);
 }
 
+// Separate stems let a scene mute the room or keep a transient on an exact frame.
+function generateTexture(outDir, texture, duration) {
+  const length = Math.floor(duration * SAMPLE_RATE);
+  const left = new Float64Array(length);
+  const right = new Float64Array(length);
+  let seed = 713;
+  function noise() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return 2 * seed / 0xffffffff - 1;
+  }
+  const ambience = texture === 'rain' || texture === 'vinyl';
+  for (const channel of [left, right]) {
+    let low = 0;
+    let last = 0;
+    let crackle = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / SAMPLE_RATE;
+      const white = noise();
+      low += .12 * (white - low);
+      const high = white - last;
+      last = white;
+      let value;
+      if (texture === 'vinyl') {
+        crackle = noise() > 0.9994 ? white * .38 : crackle * .91;
+        value = .032 * high + crackle;
+      } else if (texture === 'rain') {
+        value = (.38 * low + .035 * high) * (.77 + .18 * Math.sin(t * 1.3));
+      } else if (texture === 'paper') {
+        const rustle = Math.sin(Math.PI * t / duration) ** 2;
+        value = rustle * (.46 * low + .06 * high) * (.8 + .2 * Math.cos(64 * t));
+      } else {
+        const body = Math.sin(2 * Math.PI * (78 * t + 1.5 * (1 - Math.exp(-50 * t))));
+        value = .58 * body * Math.exp(-21 * t) + .17 * white * Math.exp(-95 * t);
+      }
+      const fade = ambience ? Math.min(1, t / .2, (duration - t) / .35) : 1;
+      channel[i] = value * fade;
+    }
+  }
+  return writeWavStereo(outDir, ambience ? 'ambience.wav' : texture + '.wav', left, right);
+}
+
 const opts = parseArgs(process.argv.slice(2));
 const outDir = path.resolve(opts.out);
 fs.mkdirSync(outDir, { recursive: true });
 
 const results = [
-  generateBgm(outDir, opts.duration, opts.mood),
+  generateBgm(outDir, opts.duration, opts.mood, opts.bpm),
   generateStep(outDir),
   generateLock(outDir),
   generateClick(outDir),
   generateWhoosh(outDir),
 ];
 
+if (opts.ambience !== 'none') results.push(generateTexture(outDir, opts.ambience, opts.duration));
+if (opts.foley) {
+  results.push(generateTexture(outDir, 'paper', .38), generateTexture(outDir, 'thump', .32));
+}
 for (const res of results) {
   console.log(`Generated ${path.basename(res.fullPath)} (${res.bytes} bytes)`);
 }
